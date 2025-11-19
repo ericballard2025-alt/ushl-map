@@ -1,0 +1,240 @@
+
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8"/>
+        <title>Kepler.gl embedded map</title>
+
+        <!--Uber Font-->
+        <link rel="stylesheet" href="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/uber-fonts/4.0.0/superfine.css">
+
+        <!--Kepler css-->
+        <link href="https://unpkg.com/kepler.gl@3.2.1/umd/keplergl.min.css" rel="stylesheet">
+
+        <!--MapBox css-->
+        <link href="https://api.tiles.mapbox.com/mapbox-gl-js/v1.1.1/mapbox-gl.css" rel="stylesheet">
+        <link href="https://unpkg.com/maplibre-gl@^3/dist/maplibre-gl.css" rel="stylesheet">
+
+        <!-— facebook open graph tags -->
+        <meta property="og:url" content="http://kepler.gl/" />
+        <meta property="og:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool" />
+        <meta property="og:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets." />
+        <meta property="og:site_name" content="kepler.gl" />
+        <meta property="og:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="800" />
+        <meta property="og:image:height" content="800" />
+
+        <!-— twitter card tags -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content="@openjsf">
+        <meta name="twitter:creator" content="@openjsf">
+        <meta name="twitter:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool">
+        <meta name="twitter:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets.">
+        <meta name="twitter:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+
+        <!-- Load React/Redux -->
+        <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/redux@4.2.1/dist/redux.js" crossorigin></script>
+        <script src="https://unpkg.com/react-redux@8.1.2/dist/react-redux.min.js" crossorigin></script>
+        <script src="https://unpkg.com/styled-components@6.1.8/dist/styled-components.min.js" crossorigin></script>
+
+        <!-- Load Kepler.gl -->
+        <script src="https://unpkg.com/kepler.gl@3.2.1/umd/keplergl.min.js" crossorigin></script>
+
+        <style type="text/css">
+          body {margin: 0; padding: 0; overflow: hidden;}
+        </style>
+
+        <!--MapBox token-->
+        <script>
+          /**
+           * Provide your MapBox Token
+           **/
+          const MAPBOX_TOKEN = 'pk.eyJ1IjoidWNmLW1hcGJveCIsImEiOiJjbDBiYzlveHgwdnF0M2NtZzUzZWZuNWZ4In0.l9J8ptz3MKwaU9I4PtCcig';
+          const WARNING_MESSAGE = 'Please Provide a Mapbox Token in order to use Kepler.gl. Edit this file and fill out MAPBOX_TOKEN with your access key';
+        </script>
+
+        <!-- GA: Delete this as you wish, However to pat ourselves on the back, we only track anonymous pageview to understand how many people are using kepler.gl. -->
+        <script>
+          (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+          (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+          m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+          })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+          ga('create', 'UA-64694404-19', {
+            'storage': 'none',
+            'clientId': localStorage.getItem('ga:clientId')
+          });
+          ga(function(tracker) {
+              localStorage.setItem('ga:clientId', tracker.get('clientId'));
+          });
+          ga('set', 'checkProtocolTask', null); // Disable file protocol checking.
+          ga('set', 'checkStorageTask', null); // Disable cookie storage checking.
+          ga('set', 'historyImportTask', null); // Disable history checking (requires reading from cookies).
+          ga('set', 'page', 'keplergl-html');
+          ga('send', 'pageview');
+        </script>
+      </head>
+      <body>
+        <!-- We will put our React component inside this div. -->
+        <div id="app">
+          <!-- Kepler.gl map will be placed here-->
+        </div>
+
+        <!-- Load our React component. -->
+        <script>
+          /* Validate Mapbox Token */
+          if ((MAPBOX_TOKEN || '') === '' || MAPBOX_TOKEN === 'PROVIDE_MAPBOX_TOKEN') {
+            alert(WARNING_MESSAGE);
+          }
+
+          /** STORE **/
+          const reducers = (function createReducers(redux, keplerGl) {
+            return redux.combineReducers({
+              // mount keplerGl reducer
+              keplerGl: keplerGl.keplerGlReducer.initialState({
+                uiState: {
+                  readOnly: true,
+                  currentModal: null
+                }
+              })
+            });
+          }(Redux, KeplerGl));
+
+          const middleWares = (function createMiddlewares(keplerGl) {
+            return keplerGl.enhanceReduxMiddleware([
+              // Add other middlewares here
+            ]);
+          }(KeplerGl));
+
+          const enhancers = (function craeteEnhancers(redux, middles) {
+            return redux.applyMiddleware(...middles);
+          }(Redux, middleWares));
+
+          const store = (function createStore(redux, enhancers) {
+            const initialState = {};
+
+            return redux.createStore(
+              reducers,
+              initialState,
+              redux.compose(enhancers)
+            );
+          }(Redux, enhancers));
+          /** END STORE **/
+
+          /** COMPONENTS **/
+          var KeplerElement = (function makeKeplerElement(react, keplerGl, mapboxToken) {
+            var LogoSvg = function LogoSvg() {
+              return react.createElement(
+                "div",
+                { className: "logo-container", style: {position: 'fixed', zIndex: 10000, padding: '4px'} },
+                  react.createElement(
+                    "svg",
+                    {
+                      className: "kepler_gl__logo",
+                      width: "107px",
+                      height: "21px",
+                      viewBox: "0 0 124 24"
+                    },
+                    react.createElement(
+                      "g",
+                      { transform: "translate(13.500000, 13.500000) rotate(45.000000) translate(-13.500000, -13.500000) translate(4.000000, 4.000000)" },
+                      react.createElement("rect", { x: "0", y: "6", transform: "matrix(2.535181e-06 1 -1 2.535181e-06 18.1107 6.0369)", fill: "#535C6C", width: "12.1", height: "12.1" }),
+                      react.createElement("rect", { x: "6", y: "0", transform: "matrix(2.535182e-06 1 -1 2.535182e-06 18.1107 -6.0369)", fill:"#1FBAD6", width: "12.1", height: "12.1" })
+                    ),
+                    react.createElement(
+                      "g",
+                      {},
+                      react.createElement("path", { fill:"#1FBAD6", d: "M39,8.7h2.2l-2.8,4.2l2.9,5.1H39l-2.4-4.2h-1.3V18h-2V5l2-0.1v7.3h1.3L39,8.7z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M42.4,13.3c0-1.5,0.4-2.7,1.1-3.5s1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C42.8,16.1,42.4,14.9,42.4,13.3z M46.6,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S47.2,10.1,46.6,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M57.1,18.2c-1,0-1.8-0.3-2.3-0.9l0,0l0,1.3v2.5h-2V8.7h1.5l0.3,0.9h0c0.3-0.3,0.7-0.6,1.2-0.7 c0.4-0.2,0.9-0.3,1.4-0.3c1.2,0,2.1,0.4,2.7,1.1c0.6,0.7,0.9,2,0.9,3.7c0,1.6-0.3,2.8-1,3.7C59.2,17.8,58.3,18.2,57.1,18.2z M56.7,10.3c-0.4,0-0.8,0.1-1.1,0.2c-0.3,0.2-0.6,0.4-0.8,0.7v4.3c0.2,0.3,0.4,0.5,0.7,0.7c0.3,0.2,0.7,0.3,1.1,0.3 c0.7,0,1.2-0.2,1.6-0.7c0.4-0.5,0.5-1.3,0.5-2.5c0-0.8-0.1-1.4-0.2-1.8s-0.4-0.7-0.7-0.9C57.6,10.4,57.2,10.3,56.7,10.3z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M63.2,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S63.2,16.8,63.2,16z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M68.2,13.3c0-1.5,0.4-2.7,1.1-3.5c0.7-0.8,1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C68.6,16.1,68.2,14.9,68.2,13.3z M72.4,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S73,10.1,72.4,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M80.2,8.7l0.1,1.7h0c0.3-0.6,0.7-1.1,1.1-1.4c0.4-0.3,1-0.5,1.6-0.5c0.4,0,0.7,0,1,0.1l-0.1,2 c-0.3-0.1-0.7-0.2-1-0.2c-0.7,0-1.3,0.3-1.7,0.8c-0.4,0.5-0.7,1.2-0.7,2.1V18h-2V8.7H80.2z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M83.8,17c0-0.8,0.4-1.2,1.2-1.2c0.8,0,1.2,0.4,1.2,1.2c0,0.8-0.4,1.1-1.2,1.1C84.2,18.2,83.8,17.8,83.8,17z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M88.5,18.7c0-0.8,0.4-1.4,1.2-1.8c-0.6-0.3-0.9-0.8-0.9-1.5c0-0.7,0.4-1.2,1.1-1.6c-0.3-0.3-0.6-0.6-0.7-0.9 c-0.2-0.4-0.2-0.8-0.2-1.3c0-1,0.3-1.8,0.9-2.3c0.6-0.5,1.6-0.8,2.8-0.8c0.5,0,1,0,1.4,0.1c0.4,0.1,0.8,0.2,1.1,0.4l2.4-0.2v1.5 h-1.5c0.2,0.4,0.2,0.8,0.2,1.3c0,1-0.3,1.7-0.9,2.2s-1.5,0.8-2.7,0.8c-0.7,0-1.2-0.1-1.6-0.2c-0.1,0.1-0.2,0.2-0.3,0.3 c-0.1,0.1-0.1,0.2-0.1,0.4c0,0.2,0.1,0.3,0.2,0.4c0.1,0.1,0.3,0.2,0.6,0.2l2.7,0.2c1,0.1,1.7,0.3,2.2,0.6c0.5,0.3,0.8,0.9,0.8,1.7 c0,0.6-0.2,1.1-0.5,1.5c-0.4,0.4-0.9,0.8-1.5,1c-0.7,0.2-1.5,0.4-2.4,0.4c-1.3,0-2.3-0.2-3-0.6C88.8,20.1,88.5,19.5,88.5,18.7z M95.1,18.4c0-0.3-0.1-0.5-0.3-0.7s-0.6-0.2-1.1-0.3l-2.7-0.3c-0.2,0.1-0.4,0.3-0.5,0.5c-0.1,0.2-0.2,0.4-0.2,0.6 c0,0.4,0.2,0.8,0.5,1c0.4,0.2,1,0.3,1.8,0.3C94.2,19.5,95.1,19.2,95.1,18.4z M94.3,11.5c0-0.6-0.1-1-0.4-1.2 c-0.3-0.2-0.7-0.3-1.3-0.3c-0.7,0-1.1,0.1-1.4,0.3c-0.3,0.2-0.4,0.6-0.4,1.2s0.1,1,0.4,1.2c0.3,0.2,0.7,0.3,1.4,0.3 c0.6,0,1.1-0.1,1.3-0.4S94.3,12,94.3,11.5z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M99.4,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S99.4,16.8,99.4,16z" })
+                    )
+                  )
+                );
+              };
+
+            return function App() {
+              var rootElm = react.useRef(null);
+              var _useState = react.useState({
+                width: window.innerWidth,
+                height: window.innerHeight
+              });
+              var windowDimension = _useState[0];
+              var setDimension = _useState[1];
+              react.useEffect(function sideEffect(){
+                function handleResize() {
+                  setDimension({width: window.innerWidth, height: window.innerHeight});
+                };
+                window.addEventListener('resize', handleResize);
+                return function() {window.removeEventListener('resize', handleResize);};
+              }, []);
+              return react.createElement(
+                'div',
+                {style: {position: 'absolute', left: 0, width: '100vw', height: '100vh'}},
+                LogoSvg(),
+                react.createElement(keplerGl.KeplerGl, {
+                  mapboxApiAccessToken: mapboxToken,
+                  id: "map",
+                  width: windowDimension.width,
+                  height: windowDimension.height
+                })
+              )
+            }
+          }(React, KeplerGl, MAPBOX_TOKEN));
+
+          const app = (function createReactReduxProvider(react, reactRedux, KeplerElement) {
+            return react.createElement(
+              reactRedux.Provider,
+              {store},
+              react.createElement(KeplerElement, null)
+            )
+          }(React, ReactRedux, KeplerElement));
+          /** END COMPONENTS **/
+
+          /** Render **/
+          (function render(react, reactDOM, app) {
+            const container = document.getElementById('app');
+            const root = reactDOM.createRoot(container);
+            root.render(app);
+          }(React, ReactDOM, app));
+        </script>
+        <!-- The next script will show how to interact directly with Kepler map store -->
+        <script>
+          /**
+           * Customize map.
+           * In the following section you can use the store object to dispatch Kepler.gl actions
+           * to add new data and customize behavior
+           */
+          (function customize(keplerGl, store) {
+            const datasets = [{"version":"v1","data":{"id":"glsosg","label":"USHL_Latitude_Longitude_2025-2026.csv","color":[212,175,55],"allData":[["Ada, MI, United States",42.9547136,-85.4879523,1],["Adrian, MI, United States",41.8975471,-84.0371659,2],["Afton, MN, United States",44.9027452,-92.7835373,1],["Albertville, MN, United States",45.2312337,-93.6687657,1],["Allen, TX, United States",33.1031744,-96.6705503,2],["Anchorage, AK, United States",61.2175758,-149.8996785,3],["Andover, MN, United States",45.2332984,-93.2913405,3],["Appleton, WI, United States",44.2622712,-88.4071047,2],["Arlington Heights, IL, United States",42.0883603,-87.9806265,1],["Arlington, TX, United States",32.735687,-97.1080656,1],["Asker, Norway",59.7511875,10.4284601,1],["Aurora, IL, United States",41.7605849,-88.3200715,1],["Balsta, Sweden",59.5669027,17.5300882,1],["Barrington, IL, United States",42.1539141,-88.1361888,2],["Bartlett, IL, United States",41.9950276,-88.1856301,1],["Bemidji, MN, United States",47.471573,-94.8826861,1],["Benesov, Czechia",49.7837821,14.6873698,1],["Bergen, Norway",60.3912628,5.3220544,1],["Berlin, NJ, United States",39.7913685,-74.9293769,1],["Berwyn, PA, United States",40.045824,-75.4395931,1],["Bismarck, ND, United States",46.8041643,-100.7877616,1],["Blaine, MN, United States",45.1607987,-93.2349489,1],["Bloomfield Hills, MI, United States",42.583645,-83.2454883,2],["Bloomington, MN, United States",44.840798,-93.2982799,3],["Boston, MA, United States",42.3555076,-71.0565364,2],["Boulder, CO, United States",40.0189728,-105.2747406,1],["Bratislava, Slovakia",48.1477745,17.1071553,2],["Brewerton, NY, United States",43.2381242,-76.1407575,1],["Briancon, France",44.899416,6.643179,1],["Broadview Heights, OH, United States",41.3139426,-81.6851271,1],["Brooklyn, NY, United States",40.6781784,-73.9441579,1],["Bryn Mawr, PA, United States",40.0230237,-75.3151772,2],["Burr Ridge, IL, United States",41.7489203,-87.9183919,1],["Calgary, Alberta, Canada",51.0447331,-114.0718831,1],["Canmore, Alberta, Canada",51.0883666,-115.3479101,1],["Canton, MI, United States",42.307458,-83.4871494,1],["Cesis, Latvia",57.3090115,25.2676773,1],["Champlin, MN, United States",45.1888539,-93.3974537,1],["Chanhassen, MN, United States",44.8619645,-93.5323103,1],["Chaska, MN, United States",44.7893446,-93.6018389,1],["Chateauguay, Quebec, Canada",45.3601589,-73.7494033,1],["Chesterfield, MI, United States",42.6960659,-82.7994194,1],["Chicago, IL, United States",41.88325,-87.6323879,10],["Churchville, NY, United States",43.1042277,-77.8844543,1],["Clarence Center, NY, United States",43.0106139,-78.6375283,1],["Clarkston, MI, United States",42.7351196,-83.4192941,1],["Clarkstown, NY, United States",41.1259715,-73.959494,1],["Clearwater, FL, United States",27.9655722,-82.7958948,1],["Cloquet, MN, United States",46.7217735,-92.4611825,1],["Collegeville, PA, United States",40.1856597,-75.451571,1],["Columbus, MN, United States",45.265222,-93.050153,2],["Cottage Grove, MN, United States",44.8277446,-92.9438218,1],["Crystal Lake, IL, United States",42.2411344,-88.3161965,1],["Cumberland, RI, United States",41.9721816,-71.4061876,1],["Cumming, GA, United States",34.2073196,-84.1401926,1],["Danderyd, Sweden",59.4113212,18.0577501,2],["Darien, CT, United States",41.0771914,-73.4686858,1],["Delemont, Switzerland",47.365837,7.3451555,1],["Dellwood, MN, United States",45.0899665,-92.9724382,1],["Dexter, MI, United States",42.3383697,-83.8885552,1],["Dolny Kubin, Slovakia",49.212679,19.2968746,1],["Downers Grove, IL, United States",41.8089191,-88.0111746,1],["Dracut, MA, United States",42.6689477,-71.3033164,1],["Drummondville, Quebec, Canada",45.8811739,-72.4847355,1],["Duluth, MN, United States",46.7844571,-92.1055411,2],["Dyer, IN, United States",41.4942021,-87.5217068,1],["Eagan, MN, United States",44.8041322,-93.1668858,1],["East Grand Forks, MN, United States",47.9311871,-97.009347,1],["East St. Paul, Manitoba, Canada",49.9807973,-97.0294557,1],["Eau Claire, WI, United States",44.811349,-91.4984941,1],["Eden Praire, MN, United States",44.8546856,-93.470786,1],["Eden Prairie, MN, United States",44.8546856,-93.470786,1],["Edina, MN, United States",44.8896866,-93.3499489,5],["Ellicottvill, NY, United States",42.2750639,-78.6728071,1],["Estero, FL, United States",26.438136,-81.8067523,3],["Etobicoke, Ontario, Canada",43.6204946,-79.5131983,1],["Excelsior, MN, United States",44.9032963,-93.5663455,1],["Fairbanks, AK, United States",64.8400511,-147.7199756,1],["Falls Church, VA, United States",38.882334,-77.1710914,1],["Fargo, ND, United States",46.8771863,-96.7898034,6],["Farmington, MN, United States",44.6402434,-93.1435497,1],["Flat Rock, MI, United States",42.0964314,-83.2918744,1],["Fond du Lac, WI, United States",43.7730448,-88.4470508,1],["Forest Lake, MN, United States",45.2788561,-92.9852183,1],["Fort Myers, FL, United States",26.6409247,-81.8605575,2],["Framingham, MA, United States",42.279286,-71.4161565,1],["Franklin Lakes, NJ, United States",41.0145301,-74.1990428,1],["Franklin, TN, United States",35.9238901,-86.8676866,1],["Frederick, MD, United States",39.4142688,-77.4105409,1],["Fredericton, New Brunswick, Canada",45.9635895,-66.6431151,1],["Granby, CT, United States",41.9540614,-72.7887705,1],["Grand Blanc, MI, United States",42.9275277,-83.6299518,1],["Grand Ledge, MI, United States",42.7533685,-84.7463757,1],["Grand Rapids, MI, United States",42.9704146,-85.6721946,1],["Grand Rapids, MN, United States",47.2369615,-93.5283275,1],["Greenville, RI, United States",41.8712103,-71.5520069,1],["Greenwich, CT, United States",41.0262417,-73.6281964,1],["Haddon Heights, NJ, United States",39.8832844,-75.0571051,1],["Hampton, NH, United States",42.9375932,-70.8389219,1],["Harrisburg, PA, United States",40.2731911,-76.8867008,1],["Hartland, WI, United States",43.1046143,-88.3475262,1],["Hastings, MN, United States",44.7443293,-92.8513706,1],["Helsinki, Finland",60.1698557,24.938379,3],["Hermantown, MN, United States",46.8068852,-92.2382464,1],["Highland Park, IL, United States",42.1816918,-87.8003437,1],["Hingham, MA, United States",42.2418426,-70.8897712,1],["Hopkins, MN, United States",44.9244005,-93.4114399,1],["Hradec Kralove, Czechia",50.2103605,15.825211,2],["Hudson , WI, United States",44.9746896,-92.7568703,1],["Hudson, MA, United States",42.3913641,-71.5697117,2],["Hugo, MN, United States",45.159964,-92.9933412,1],["Huntington Beach, CA, United States",33.6594835,-117.9988026,2],["Ilava, Slovakia",48.9962271,18.2332775,1],["Isanti, MN, United States",45.4894008,-93.2476091,1],["Ithaca, NY, United States",42.4439614,-76.5018807,1],["Jackson, MI, United States",42.245869,-84.4013462,1],["Kalush, Ukraine",49.0414259,24.3950384,1],["Kansas City, KS, United States",39.1155314,-94.6267873,1],["Karaganda, Kazakhstan",49.8046835,73.1093826,1],["Kosice, Slovakia",48.7163857,21.2610746,2],["Ladera Ranch, CA, United States",33.550735,-117.6411717,1],["Lafayette, NY, United States",42.9119147,-76.1125902,1],["Lake Forest, IL, United States",42.2586342,-87.840625,1],["Lake Hopatcong, NJ, United States",40.9610211,-74.6129577,1],["Lakeville, MN, United States",44.6496868,-93.24272,3],["Las Vegas, NV, United States",36.171563,-115.1391009,2],["Lawton, NY, United States",42.5390584,-78.9306715,1],["Lempaala, Finland",61.3141111,23.7524484,1],["Leonia, NJ, United States",40.8617437,-73.9879235,2],["Lerkil, Sweden",57.4554007,11.9200219,1],["Lethbridge, Alberta, Canada",49.6956181,-112.8451067,1],["Levoca, Slovakia",49.0202097,20.5843112,1],["Lincoln, RI, United States",41.9345363,-71.450654,1],["Ljubljana, Slovenia",46.0569465,14.5057515,1],["Ljungby, Sweden",56.8338774,13.9410417,2],["Locust Valley, NY, United States",40.8759324,-73.5970707,1],["Lorette, Manitoba, Canada",49.7396213,-96.8743275,1],["Los Angeles, CA, United States",34.0549076,-118.242643,4],["Los Gatos, CA, United States",37.2358078,-121.9623751,1],["Lulea, Sweden",65.584819,22.1567026,2],["Macomb, MI, United States",42.7168759,-82.820974,1],["Madison, AL, United States",34.6992579,-86.7483318,1],["Madison, CT, United States",41.2792847,-72.5984382,1],["Madison, WI, United States",43.0721661,-89.4007501,1],["Mahtomedi, MN, United States",45.0696886,-92.9516037,1],["Malone, NY, United States",44.848769,-74.2937178,1],["Manhattan Beach, CA, United States",33.8881489,-118.4092903,1],["Maple Grove, MN, United States",45.0724642,-93.4557877,1],["Maplewood, MN, United States",44.9530215,-92.9952153,1],["Mattawan, MI, United States",42.2094839,-85.784453,1],["Medfield, MA, United States",42.185541,-71.3089507,1],["Menomonee Falls, WI, United States",43.1788618,-88.1174594,1],["Metuchen, NJ, United States",40.5436208,-74.362728,1],["Mikkeli, Finland",61.6885477,27.2722598,1],["Minneapolis, MN, United States",44.977753,-93.2650108,1],["Minnetonka, MN, United States",44.937858,-93.4669177,4],["Minocqua, WI, United States",45.8710837,-89.7092705,1],["Minsk, Belarus",53.9006011,27.558972,3],["Miramar, FL, United States",25.9860762,-80.3035602,1],["Mississauga, Ontario, Canada",43.5852972,-79.6449838,2],["Mlada Boleslav, Czechia",50.4134249,14.908438,1],["Moorhead, MN, United States",46.8737648,-96.7678039,5],["Most, Czechia",50.5015549,13.6329122,1],["Mound, MN, United States",44.9366295,-93.6660719,1],["Needham, MA, United States",42.2809285,-71.2377548,1],["Nesconset, NY, United States",40.8520426,-73.1540004,1],["New Boston, MI, United States",42.1626843,-83.4027844,2],["New York, NY, United States",40.7127753,-74.0059728,2],["Newfields, NH, United States",43.0348625,-70.9428006,1],["Newtown, PA, United States",40.2283371,-74.9322596,1],["Nicktown, PA, United States",40.6134017,-78.8033595,1],["Nitra, Slovakia",48.3061414,18.076376,2],["North Andover, MA, United States",42.6987024,-71.1350575,1],["North Barrington, IL, United States",42.207802,-88.1406349,1],["Northbrook, IL, United States",42.1275267,-87.8289548,1],["Northville, MI, United States",42.4311464,-83.4832692,3],["Norwell, MA, United States",42.1573988,-70.81785,1],["Nurnberg, Germany",49.4542881,11.0745641,1],["Oakdale, MN, United States",44.9630216,-92.9649361,1],["Odense, Denmark",55.403756,10.40237,1],["Odessa, FL, United States",28.1793926,-82.5579537,1],["Ogre, Latvia",56.8138328,24.6060417,1],["Omaha, NE, United States",41.2565369,-95.9345034,2],["Orchard Park, United States",42.7675323,-78.7440921,1],["Ottawa, Ontario, Canada",45.4200572,-75.7003397,1],["Papillion, NE, United States",41.1544398,-96.0430314,1],["Philadelphia, PA, United States",39.9525839,-75.1652215,3],["Phoenix, AZ, United States",33.4482948,-112.0725488,1],["Pickney, MI, United States",42.4567013,-83.9463358,1],["Pierre, SD, United States",44.3667876,-100.3537522,1],["Pilsen, Czechia",49.7384314,13.3736371,1],["Pittsburgh, PA, United States",40.4386612,-79.9972352,2],["Plainfield, IL, United States",41.6125345,-88.2024208,2],["Plymouth, MI, United States",42.3714253,-83.4702132,1],["Poprad, Slovakia",49.0511221,20.295414,1],["Port Jefferson, NY, United States",40.9464875,-73.0692732,1],["Powell, OH, United States",40.1578402,-83.0751869,1],["Prague, Czechia",50.0755381,14.4378005,2],["Praha, Czechia",50.0755381,14.4378005,2],["Princeton, MA, United States",42.4487019,-71.877296,1],["Prosper , TX, United States",33.2480074,-96.7850822,1],["Red Wing, MN, United States",44.5660691,-92.5369563,1],["Ridgefield, CT, United States",41.2840635,-73.4975412,1],["Riga, Latvia",56.9676941,24.1056221,3],["Riverwoods, IL, United States",42.1675254,-87.897014,1],["Rochester, MN, United States",44.0193287,-92.4588327,1],["Rochester, NY, United States",43.1565779,-77.6088465,1],["Rogers, MN, United States",45.1878015,-93.5525206,2],["Rolling Hills, CA, Canada",50.222692,-111.768662,1],["Rolling Meadows, IL, United States",42.0816936,-88.0289984,1],["Rosemount, MN, United States",44.7394103,-93.1257723,1],["Saint-Michel, Quebec, Canada",45.2420859,-73.5763241,1],["Salem, NH, United States",42.7885553,-71.2008912,1],["Saline, MI, United States",42.1667072,-83.7816075,1],["San Diego, CA, United States",32.715738,-117.1610838,1],["San Jose, CA, United States",37.33874,-121.8852525,2],["Saskatoon, Saskatchewan, Canada",52.157902,-106.6701577,1],["Saskatoon, Saskatchwan, Canada",52.157902,-106.6701577,1],["Schenectady, NY, United States",42.8143509,-73.938742,1],["Scottsdale, AZ, United States",33.4948764,-111.9216734,1],["Sebastopol, CA, United States",38.4021359,-122.8238806,1],["Shakopee, MN, United States",44.7973962,-93.5272861,2],["Shelby Township, United States",42.6841189,-83.0344366,1],["Sherwood Park, Alberta, Canada",53.5412755,-113.2957634,1],["Shreveport, LA, United States",32.5130159,-93.7514874,1],["Skaneateles, NY, United States",42.947011,-76.4291017,1],["South Beloit, IL, United States",42.4930708,-89.0367763,1],["St. Charles, IL, United States",41.9141945,-88.3086867,1],["St. Cloud, MN, United States",45.5579451,-94.1632404,1],["St. Louis Park, MN, United States",44.9597376,-93.3702186,1],["St. Louis, MO, United States",38.627428,-90.1982439,4],["St. Michael, MN, United States",45.209964,-93.6649642,1],["Stamford, CT, United States",41.0527986,-73.5394821,1],["Staten Island, NY, United States",40.6131714,-74.1214192,1],["Stillwater, MN, United States",45.056004,-92.8088443,1],["Stockholm, Sweden",59.3327036,18.0656255,3],["Strathcona County, Alberta, Canada",53.5326776,-113.1553199,1],["Sugar Land, TX, United States",29.5984434,-95.6225521,1],["Surrey, British Columbia, Canada",49.1913466,-122.8490125,1],["Sylvania, OH, United States",41.7189392,-83.7129935,1],["Taby, Sweden",59.4419,18.0703299,1],["Tampere, Finland",61.4971456,23.7525985,1],["The Woodlands, TX, United States",30.1657654,-95.461132,1],["Tonawanda, NY, United States",43.0203347,-78.880315,1],["Toronto, ON, Canada",43.653226,-79.3831843,1],["Toronto, Ontario, Canada",43.653226,-79.3831843,3],["Utica, NY, United States",43.1010949,-75.2355806,1],["Vadnais Heights, MN, United States",45.05058,-93.0693008,1],["Vail, CO, United States",39.6433243,-106.3780801,1],["Vantaa, Finland",60.2933524,25.0377686,1],["Varnsdorf, Czechia",50.9115477,14.6182477,1],["Vaudreuil-Dorion, Quebec, Canada",45.404236,-74.0379599,1],["Vendelso, Sweden",59.2004028,18.1964052,1],["Venetia, PA, United States",40.2469378,-80.0429089,1],["Victoria, MN, United States",44.8587227,-93.6615338,1],["Virginia, MN, United States",47.5232596,-92.5365713,1],["Warroad, MN, United States",48.9052657,-95.3144041,1],["Washington Township, MI, United States",42.757478,-83.0180034,1],["Waukesha, WI, United States",43.0107836,-88.2291729,2],["Wayzata, MN, United States",44.97413,-93.5066217,4],["West Allis, WI, United States",43.0166806,-88.0070315,1],["West Bloomfield, MI, United States",42.5575353,-83.3613662,1],["West Chester, PA, United States",39.959884,-75.6062135,1],["West Fargo, ND, United States",46.8769487,-96.8999057,1],["West Hartford, CT, United States",41.7619288,-72.7421737,1],["West Simsbury, CT, United States",41.8731531,-72.8581549,1],["Weyburn, Saskatchewan , Canada",49.6632836,-103.8532906,1],["White Bear Lake, MN, United States",45.0502625,-93.015351,1],["Wilmette, IL, United States",42.0722513,-87.7228384,2],["Winchester, MA, United States",42.452303,-71.1369959,2],["Windber, PA, United States",40.2397986,-78.8350223,1],["Winnipeg, Manitoba, Canada",49.8954221,-97.1385145,4],["Woking, Alberta, Canada",55.592325,-118.776114,1],["Woodbridge, CT, United States",41.352597,-73.0084385,1],["Woodbury, MN, United States",44.9238552,-92.9593797,3],["Yakaterinburg, Russia",56.8430993,60.6454086,1],["Youngstown, OH, United States",41.0999013,-80.6514748,1],["Zagreb, Croatia",45.8150108,15.981919,1],["Zlin, Czechia",49.2244365,17.6627635,2],["Zug, Switzerland",47.1661672,8.5154946,1]],"fields":[{"name":"Location","type":"string","format":"","analyzerType":"STRING"},{"name":"Latitude","type":"real","format":"","analyzerType":"FLOAT"},{"name":"Longitude","type":"real","format":"","analyzerType":"FLOAT"},{"name":"Count of Home Town","type":"integer","format":"","analyzerType":"INT"}],"type":"","metadata":{"id":"glsosg","format":"row","label":"USHL_Latitude_Longitude_2025-2026.csv"},"disableDataOperation":false}}];
+            const config = {"version":"v1","config":{"visState":{"filters":[],"layers":[{"id":"4g4w6oi","type":"point","config":{"dataId":"glsosg","columnMode":"points","label":"point","color":[212,175,55],"highlightColor":[252,242,26,255],"columns":{"lat":"Latitude","lng":"Longitude"},"isVisible":true,"visConfig":{"radius":10,"fixedRadius":false,"opacity":0.8,"outline":true,"thickness":2,"strokeColor":null,"colorRange":{"colors":["#000004","#420A68","#932667","#DD513A","#FCA50A","#FCFFA4"],"name":"Inferno","type":"sequential","category":"D3"},"strokeColorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"radiusRange":[0,50],"filled":true,"billboard":false,"allowHover":true,"showNeighborOnHover":false,"showHighlightColor":true},"hidden":false,"textLabel":[{"field":null,"color":[255,255,255],"size":18,"offset":[0,0],"anchor":"start","alignment":"center","outlineWidth":0,"outlineColor":[255,0,0,255],"background":false,"backgroundColor":[0,0,200,255]}]},"visualChannels":{"colorField":null,"colorScale":"quantile","strokeColorField":null,"strokeColorScale":"quantile","sizeField":null,"sizeScale":"linear"}}],"effects":[],"interactionConfig":{"tooltip":{"fieldsToShow":{"glsosg":[{"name":"Location","format":null},{"name":"Latitude","format":null},{"name":"Longitude","format":null},{"name":"Count of Home Town","format":null}]},"compareMode":false,"compareType":"absolute","enabled":true},"brush":{"size":0.5,"enabled":false},"geocoder":{"enabled":false},"coordinate":{"enabled":false}},"layerBlending":"normal","overlayBlending":"normal","splitMaps":[],"animationConfig":{"currentTime":null,"speed":1},"editor":{"features":[],"visible":true}},"mapState":{"bearing":0,"dragRotate":false,"latitude":52.282684331451414,"longitude":-17.411423358440615,"pitch":0,"zoom":2.5962815807316453,"isSplit":false,"isViewportSynced":true,"isZoomLocked":false,"splitMapViewports":[]},"mapStyle":{"styleType":"dark-matter","topLayerGroups":{},"visibleLayerGroups":{"label":false,"road":true,"border":false,"building":true,"water":true,"land":true,"3d building":false},"threeDBuildingColor":[15.035172933000911,15.035172933000911,15.035172933000911],"backgroundColor":[0,0,0],"mapStyles":{}},"uiState":{"mapControls":{"mapLegend":{"active":false,"settings":{"position":{"x":10,"anchorX":"right","y":30,"anchorY":"bottom"},"contentHeight":100}}}}}};
+
+            const loadedData = keplerGl.KeplerGlSchema.load(
+              datasets,
+              config
+            );
+
+            // For some reason Kepler overwrites the config without extra wait time
+            window.setTimeout(() => {
+              store.dispatch(
+                keplerGl.addDataToMap({
+                  datasets: loadedData.datasets,
+                  config: loadedData.config,
+                  options: {
+                    centerMap: false,
+                  },
+                })
+              );
+            }, 500);
+          }(KeplerGl, store))
+        </script>
+      </body>
+    </html>
+  
